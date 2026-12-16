@@ -3,10 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/timecord-release.jks"
+val keystorePath = System.getenv("KEYSTORE_PATH") ?: ""
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
 val keyAlias = System.getenv("KEY_ALIAS") ?: ""
-val keyPassword = keyPassword.ifEmpty { keystorePassword }
+val envKeyPassword = System.getenv("KEY_PASSWORD") ?: ""
+
+val effectiveKeyPassword = envKeyPassword.ifEmpty { keystorePassword }
 
 android {
     namespace = "com.snupkindeker.timecord"
@@ -31,7 +33,7 @@ android {
             storeFile = file(keystorePath)
             storePassword = keystorePassword
             keyAlias = keyAlias
-            keyPassword = keyPassword
+            keyPassword = effectiveKeyPassword
         }
     }
 
