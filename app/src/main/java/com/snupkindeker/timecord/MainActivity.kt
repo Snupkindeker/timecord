@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,17 +13,26 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.snupkindeker.timecord.ui.theme.TimecordTheme
-import java.time.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             TimecordTheme {
@@ -56,16 +66,16 @@ private val COMMON_ZONES: List<Pair<String, ZoneId>> = listOf(
     "Asia/Shanghai" to ZoneId.of("Asia/Shanghai"),
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val locale = LocalConfiguration.current.locales[0]
 
     var date by remember { mutableStateOf(LocalDate.now()) }
     var time by remember { mutableStateOf(LocalTime.now().withSecond(0).withNano(0)) }
     var zone by remember { mutableStateOf(ZoneId.systemDefault()) }
-    var style by remember { mutableStateOf('f') }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -74,13 +84,11 @@ fun MainScreen() {
     val zdt = remember(date, time, zone) {
         ZonedDateTime.of(date, time, zone)
     }
-    val timestamp = remember(zdt, style) {
-        TimestampGenerator.generate(zdt.toEpochSecond(), style)
-    }
 
     Column(
         Modifier
             .fillMaxSize()
+            .systemBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -108,59 +116,31 @@ fun MainScreen() {
             Text("Пояс: ${zone.id}")
         }
 
-        Text("Стиль отображения", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text("Как будет в Discord", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Нажмите «Копировать» и вставьте в чат",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            TimestampGenerator.styles.forEach { (s, _) ->
-                FilterChip(
-                    selected = style == s,
-                    onClick = { style = s },
-                    label = { Text(s.uppercase()) }
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
+        TimestampGenerator.styles.forEach { style ->
+            val ts = TimestampGenerator.generate(zdt.toEpochSecond(), style)
+            val preview = TimestampGenerator.preview(zdt, style, locale)
+            TimestampStyleCard(
+                preview = preview,
+                timestamp = ts,
+                onCopy = {
+                    clipboard.setText(AnnotatedString(ts))
+                    Toast.makeText(context, "Скопировано: $ts", Toast.LENGTH_SHORT).show()
+                }
             )
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    "Превью",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    timestamp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    zdt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm zzz")),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
         }
 
-        Button(
-            onClick = {
-                clipboard.setText(AnnotatedString(timestamp))
-                Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Копировать timestamp")
-        }
+        Spacer(Modifier.height(8.dp))
     }
 
-    // --- Диалоги ---
+    // ---------- Диалоги ----------
 
     if (showDatePicker) {
         val state = rememberDatePickerState(
@@ -172,8 +152,7 @@ fun MainScreen() {
             confirmButton = {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let {
-                        date = Instant.ofEpochMilli(it)
-                            .atZone(ZoneOffset.UTC).toLocalDate()
+                        date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showDatePicker = false
                 }) { Text("OK") }
@@ -229,5 +208,58 @@ fun MainScreen() {
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TimestampStyleCard(
+    preview: String,
+    timestamp: String,
+    onCopy: () -> Unit
+) {
+    var justCopied by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                // Крупно — как увидит собеседник в Discord
+                Text(
+                    preview,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(4.dp))
+                // Мелко — сам тег, который уйдёт в чат
+                Text(
+                    timestamp,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = {
+                    onCopy()
+                    justCopied = true
+                    scope.launch {
+                        delay(1500)
+                        justCopied = false
+                    }
+                }
+            ) {
+                Text(if (justCopied) "✓" else "Копировать")
+            }
+        }
     }
 }

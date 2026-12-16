@@ -1,5 +1,6 @@
 package com.snupkindeker.timecord
 
+import android.content.ClipData
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -9,14 +10,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.snupkindeker.timecord.ui.theme.TimecordTheme
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
 class ProcessTextActivity : ComponentActivity() {
@@ -45,7 +47,8 @@ class ProcessTextActivity : ComponentActivity() {
 @Composable
 private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
 
     val result = remember(rawText) { TimestampParser.parse(rawText) }
 
@@ -73,11 +76,15 @@ private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
                 Text("Выберите стиль:", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(8.dp))
 
-                TimestampGenerator.styles.forEach { (s, _) ->
+                // styles теперь List<Char> — деструктуризация не нужна
+                TimestampGenerator.styles.forEach { s ->
                     val ts = TimestampGenerator.generate(zdt.toEpochSecond(), s)
                     OutlinedButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(ts))
+                            scope.launch {
+                                val clipData = ClipData.newPlainText("timestamp", ts)
+                                clipboard.setClipEntry(ClipEntry(clipData))
+                            }
                             Toast.makeText(context, "Скопировано: $ts", Toast.LENGTH_SHORT).show()
                             onDone()
                         },
