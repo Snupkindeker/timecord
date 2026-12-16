@@ -26,18 +26,6 @@ jobs:
         echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > $RUNNER_TEMP/timecord-release.jks
       shell: bash
 
-    - name: Debug secret lengths
-      run: |
-        echo "KEY_ALIAS length: ${#KEY_ALIAS}"
-        echo "KEY_PASSWORD length: ${#KEY_PASSWORD}"
-        echo "KEYSTORE_PASSWORD length: ${#KEYSTORE_PASSWORD}"
-        echo "KEYSTORE_BASE64 length: ${#KEYSTORE_BASE64}"
-      env:
-        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-
     - name: Grant execute permission for gradlew
       run: chmod +x ./gradlew
 
