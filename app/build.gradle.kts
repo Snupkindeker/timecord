@@ -6,7 +6,7 @@ plugins {
 val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/timecord-release.jks"
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
 val keyAlias = System.getenv("KEY_ALIAS") ?: ""
-val keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+val keyPassword = keyPassword.ifEmpty { keystorePassword }
 
 android {
     namespace = "com.snupkindeker.timecord"
