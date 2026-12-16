@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/timecord-release.jks"
+val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+val keyAlias = System.getenv("KEY_ALIAS") ?: ""
+val keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+
 android {
     namespace = "com.snupkindeker.timecord"
     compileSdk {
@@ -23,9 +28,13 @@ android {
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
