@@ -55,6 +55,6 @@ object TimestampGenerator {
             nAbs % 10 in 2..4 && nAbs % 100 !in 12..14 -> 1
             else -> 2
         }
-        return "$n ${forms[idx]}"
+        return forms[idx]
     }
 }
