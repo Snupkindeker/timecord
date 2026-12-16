@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val keystorePath = System.getenv("KEYSTORE_PATH") ?: ""
+val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/timecord.jks"
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
 val keyAlias = System.getenv("KEY_ALIAS") ?: ""
 val envKeyPassword = System.getenv("KEY_PASSWORD") ?: ""
