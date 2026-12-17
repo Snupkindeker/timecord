@@ -1,6 +1,7 @@
 package com.snupkindeker.timecord
 
-import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -25,10 +26,16 @@ class ProcessTextActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val rawText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+        var rawText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
             ?: intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT_READONLY)?.toString()
             ?: intent.getStringExtra(Intent.EXTRA_TEXT)
-            ?: ""
+
+        if (rawText.isNullOrBlank() && intent.getBooleanExtra("EXTRA_READ_CLIPBOARD", false)) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            rawText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+        }
+
+        val textToParse = rawText.orEmpty()
 
         setContent {
             TimecordTheme {
@@ -37,7 +44,7 @@ class ProcessTextActivity : ComponentActivity() {
                         shape = MaterialTheme.shapes.large,
                         tonalElevation = 6.dp
                     ) {
-                        ProcessTextContent(rawText) { finish() }
+                        ProcessTextContent(textToParse) { finish() }
                     }
                 }
             }
@@ -59,10 +66,7 @@ private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
 
         when {
             !result.success -> {
-                Text(
-                    "Ошибка: ${result.error}",
-                    color = MaterialTheme.colorScheme.error
-                )
+                Text("Ошибка: ${result.error}", color = MaterialTheme.colorScheme.error)
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = onDone) { Text("Закрыть") }
             }
@@ -73,17 +77,15 @@ private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(12.dp))
-
                 Text("Выберите стиль:", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(8.dp))
 
-                // styles теперь List<Char> — деструктуризация не нужна
                 TimestampGenerator.styles.forEach { s ->
                     val ts = TimestampGenerator.generate(zdt.toEpochSecond(), s)
                     OutlinedButton(
                         onClick = {
                             scope.launch {
-                                val clipData = ClipData.newPlainText("timestamp", ts)
+                                val clipData = android.content.ClipData.newPlainText("timestamp", ts)
                                 clipboard.setClipEntry(ClipEntry(clipData))
                             }
                             Toast.makeText(context, "Скопировано: $ts", Toast.LENGTH_SHORT).show()
