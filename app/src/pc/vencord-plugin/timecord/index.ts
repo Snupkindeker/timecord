@@ -3,8 +3,27 @@ import { parseDateTime, makeTimestamp, previewTimestamp, STYLES } from "./parser
 
 const HOST_ID = "timecord-overlay-host";
 
+let observer: MutationObserver | null = null;
+let host: HTMLDivElement | null = null;
+let root: ShadowRoot | null = null;
+let checkTimer: number | null = null;
+let lastRaw = "";
+let lastPos = { x: 0, y: 0 };
+let lastLoggedClean = "";
+let overlayHovered = false;
+
 function getEditor(): HTMLElement | null {
-    return document.querySelector('[data-slate-editor="true"]') as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active.isContentEditable) {
+        return (active.closest('[contenteditable="true"]') as HTMLElement) ?? active;
+    }
+
+    return document.querySelector<HTMLElement>(
+        '[data-slate-editor="true"], ' +
+        '[data-lexical-editor="true"], ' +
+        'div[role="textbox"][contenteditable="true"], ' +
+        'div[contenteditable="true"].markdown-editor'
+    );
 }
 
 function buildCleanText(editor: HTMLElement) {
@@ -16,9 +35,19 @@ function buildCleanText(editor: HTMLElement) {
     while ((node = walker.nextNode())) {
         const textNode = node as Text;
         const data = textNode.data;
+
         for (let i = 0; i < data.length; i++) {
             const ch = data[i];
-            if (ch === "\uFEFF") continue;
+            if (
+                ch === "\uFEFF" ||
+                ch === "\u200B" ||
+                ch === "\u200C" ||
+                ch === "\u200D" ||
+                ch === "\u2060"
+            ) {
+                continue;
+            }
+
             clean += ch;
             map.push({ node: textNode, offset: i });
         }
@@ -52,13 +81,6 @@ function replaceInEditor(editor: HTMLElement, start: number, end: number, replac
     }
 }
 
-let observer: MutationObserver | null = null;
-let host: HTMLDivElement | null = null;
-let root: ShadowRoot | null = null;
-let checkTimer: number | null = null;
-let lastRaw = "";
-let lastPos = { x: 0, y: 0 };
-
 function removeOverlay() {
     if (host) {
         host.remove();
@@ -75,16 +97,28 @@ function scheduleCheck() {
 
 function checkNow() {
     const editor = getEditor();
-    if (!editor || !document.activeElement?.contains(editor)) {
-        removeOverlay();
+    const active = document.activeElement as HTMLElement | null;
+    const focused = !!editor && !!active && (
+        active === editor ||
+        editor.contains(active) ||
+        active.contains(editor)
+    );
+
+    if (!editor || !focused) {
+        if (!overlayHovered) removeOverlay();
         return;
     }
 
     const { clean } = buildCleanText(editor);
     const parsed = parseDateTime(clean);
 
+    if (clean !== lastLoggedClean) {
+        lastLoggedClean = clean;
+        console.log("[Timecord] clean:", JSON.stringify(clean), "parsed:", parsed);
+    }
+
     if (!parsed) {
-        removeOverlay();
+        if (!overlayHovered) removeOverlay();
         return;
     }
 
@@ -108,7 +142,7 @@ function checkNow() {
             pointer-events: none;
         `;
         root = host.attachShadow({ mode: "open" });
-        document.body.appendChild(host);
+        document.documentElement.appendChild(host);
     }
 
     host.style.left = `${x}px`;
@@ -119,6 +153,7 @@ function checkNow() {
     const styleButtons = STYLES.map(s => {
         const tag = makeTimestamp(parsed.unix, s.key);
         const preview = previewTimestamp(parsed.unix, s.key);
+
         return `
             <button data-style="${s.key}" data-tag="${tag}">
                 <span class="preview">${preview}</span>
@@ -143,6 +178,7 @@ function checkNow() {
                 max-width: 90vw;
                 overflow-x: auto;
             }
+
             button {
                 display: flex;
                 flex-direction: column;
@@ -156,14 +192,17 @@ function checkNow() {
                 color: #dbdee1;
                 white-space: nowrap;
             }
+
             button:hover {
                 border-color: #5865f2;
                 background: #383a40;
             }
+
             .preview {
                 font-size: 12px;
                 font-weight: 600;
             }
+
             .tag {
                 font-family: Consolas, monospace;
                 font-size: 10px;
@@ -173,13 +212,24 @@ function checkNow() {
         <div class="panel">${styleButtons}</div>
     `;
 
+    const panel = root.querySelector(".panel") as HTMLElement | null;
+    panel?.addEventListener("mouseenter", () => { overlayHovered = true; });
+    panel?.addEventListener("mouseleave", () => {
+        overlayHovered = false;
+        scheduleCheck();
+    });
+
     root.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("mousedown", e => e.preventDefault());
+
         btn.addEventListener("click", () => {
             const tag = btn.getAttribute("data-tag")!;
             const replaced = replaceInEditor(editor, parsed.start, parsed.end, tag);
+
             if (!replaced) {
                 navigator.clipboard.writeText(tag).catch(() => {});
             }
+
             removeOverlay();
         });
     });
@@ -191,18 +241,29 @@ export default definePlugin({
     authors: [{ name: "Snupkindeker" }],
 
     start() {
+        console.log("[Timecord] plugin started");
+
         document.addEventListener("input", scheduleCheck, true);
         document.addEventListener("keyup", scheduleCheck, true);
         document.addEventListener("focusin", scheduleCheck, true);
+        document.addEventListener("selectionchange", scheduleCheck, true);
 
         observer = new MutationObserver(scheduleCheck);
-        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+        observer.observe(document.documentElement, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        });
     },
 
     stop() {
+        console.log("[Timecord] plugin stopped");
+
         document.removeEventListener("input", scheduleCheck, true);
         document.removeEventListener("keyup", scheduleCheck, true);
         document.removeEventListener("focusin", scheduleCheck, true);
+        document.removeEventListener("selectionchange", scheduleCheck, true);
+
         observer?.disconnect();
         observer = null;
         removeOverlay();
