@@ -3,10 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/timecord-release.jks"
-val keystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
-val keyAlias = System.getenv("KEY_ALIAS") ?: ""
-val keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+val storeFilePath = System.getenv("KEYSTORE_PATH")?.takeIf { it.isNotBlank() } ?: "${rootDir}/timecord-release.jks"
+val storePass = System.getenv("KEYSTORE_PASSWORD") ?: ""
+val aliasName = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "timecord"
+val keyPassRaw = System.getenv("KEY_PASSWORD") ?: ""
+val effectiveKeyPass = keyPassRaw.ifEmpty { storePass }
 
 android {
     namespace = "com.snupkindeker.timecord"
@@ -24,6 +25,15 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file(storeFilePath)
+            storePassword = storePass
+            keyAlias = aliasName
+            keyPassword = effectiveKeyPass
+        }
     }
 
     buildTypes {
