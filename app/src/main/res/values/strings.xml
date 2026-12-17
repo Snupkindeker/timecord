@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">timecord</string>
-    <string name="timecord_action_name">Timecord
+    <string name="timecord_action_name">Timecord</string>
     <string name="accessibility_service_description">Показывает кнопку Timecord при выделении даты или времени в любом приложении (включая Discord).</string>
-    <string name="accessibility_service_label">Timecord — выделение текста</string></string>
+    <string name="accessibility_service_label">Timecord — выделение текста</string>
 </resources>
