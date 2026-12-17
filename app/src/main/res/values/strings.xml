@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">timecord</string>
+    <string name="timecord_action_name">Timecord</string>
 </resources>
