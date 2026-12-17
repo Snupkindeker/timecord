@@ -75,7 +75,7 @@ class TimecordAccessibilityService : AccessibilityService() {
         val y: Int
         if (bounds.height() > dm.heightPixels / 2) {
             x = dm.widthPixels - dp(150)
-            y = dm.heightPixels - dp(140)
+            y = (bounds.top - dp(112)).coerceAtLeast(dp(88))
         } else {
             x = bounds.left.coerceIn(dp(8), dm.widthPixels - dp(140))
             y = (bounds.top - dp(56)).coerceIn(dp(80), dm.heightPixels - dp(120))
