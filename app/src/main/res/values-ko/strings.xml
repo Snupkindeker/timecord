@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timecord</string>
+    <string name="timecord_action_name">Timecord</string>
+    <string name="accessibility_service_label">Timecord — 텍스트 선택</string>
+    <string name="accessibility_service_description">Discord를 포함한 모든 앱에서 날짜나 시간을 선택하면 Timecord 버튼을 표시합니다.</string>
+    <string name="accessibility_overlay_button">⏱ Timecord</string>
+    <string name="label_date">날짜: %1$s</string>
+    <string name="label_time">시간: %1$s</string>
+    <string name="label_timezone">시간대: %1$s</string>
+    <string name="section_discord_preview">Discord에서 표시되는 모습</string>
+    <string name="section_discord_hint">“복사”를 눌러 채팅에 붙여넣으세요</string>
+    <string name="button_copy">복사</string>
+    <string name="button_copied">✓</string>
+    <string name="toast_copied">복사됨: %1$s</string>
+    <string name="dialog_ok">확인</string>
+    <string name="dialog_cancel">취소</string>
+    <string name="dialog_timezone_title">시간대</string>
+    <string name="zone_system_default">시스템 기본값</string>
+    <string name="accessibility_card_title">Discord 텍스트 선택</string>
+    <string name="accessibility_card_text">텍스트 선택 시 버튼이 나타나도록 Timecord의 접근성을 사용 설정하세요.</string>
+    <string name="accessibility_card_button">접근성 설정 열기</string>
+    <string name="process_text_title">Timecord</string>
+    <string name="process_text_error">오류: %1$s</string>
+    <string name="process_text_close">닫기</string>
+    <string name="process_text_choose_style">스타일 선택:</string>
+    <string name="parser_error_empty">입력이 비어 있음</string>
+    <string name="parser_error_unrecognized">인식할 수 없는 형식: "%1$s"</string>
+</resources>

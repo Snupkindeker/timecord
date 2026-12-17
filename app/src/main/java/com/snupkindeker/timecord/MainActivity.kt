@@ -29,6 +29,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.res.stringResource
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,33 +94,30 @@ fun MainScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Timecord", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
 
-        OutlinedButton(
-            onClick = { showDatePicker = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Дата: ${date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))}")
+        OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(
+                R.string.label_date,
+                date.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+            ))
         }
 
-        OutlinedButton(
-            onClick = { showTimePicker = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Время: ${time.format(DateTimeFormatter.ofPattern("HH:mm"))}")
+        OutlinedButton(onClick = { showTimePicker = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(
+                R.string.label_time,
+                time.format(DateTimeFormatter.ofPattern("HH:mm"))
+            ))
         }
 
-        OutlinedButton(
-            onClick = { showZonePicker = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Пояс: ${zone.id}")
+        OutlinedButton(onClick = { showZonePicker = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.label_timezone, zone.id))
         }
 
         Spacer(Modifier.height(4.dp))
-        Text("Как будет в Discord", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.section_discord_preview), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Нажмите «Копировать» и вставьте в чат",
+            stringResource(R.string.section_discord_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -155,10 +153,10 @@ fun MainScreen() {
                         date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.dialog_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Отмена") }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.dialog_cancel)) }
             }
         ) { DatePicker(state = state) }
     }
@@ -175,10 +173,10 @@ fun MainScreen() {
                 TextButton(onClick = {
                     time = LocalTime.of(state.hour, state.minute)
                     showTimePicker = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.dialog_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) { Text("Отмена") }
+                TextButton(onClick = { showTimePicker = false }) { Text(stringResource(R.string.dialog_cancel)) }
             },
             text = { TimePicker(state = state) }
         )
@@ -188,7 +186,7 @@ fun MainScreen() {
         AlertDialog(
             onDismissRequest = { showZonePicker = false },
             confirmButton = {},
-            title = { Text("Часовой пояс") },
+            title = { Text(stringResource(R.string.dialog_timezone_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     COMMON_ZONES.forEach { (label, z) ->
@@ -223,7 +221,7 @@ private fun TimestampStyleCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
     ) {
         Row(
@@ -258,7 +256,7 @@ private fun TimestampStyleCard(
                     }
                 }
             ) {
-                Text(if (justCopied) "✓" else "Копировать")
+                Text(if (justCopied) stringResource(R.string.button_copied) else stringResource(R.string.button_copy))
             }
         }
     }

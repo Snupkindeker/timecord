@@ -113,7 +113,7 @@ class TimecordAccessibilityService : AccessibilityService() {
 
     private fun createOverlayView(): View {
         val tv = TextView(this).apply {
-            text = "⏱ Timecord"
+            text = getString(R.string.accessibility_overlay_button)
             setTextColor(Color.WHITE)
             textSize = 14f
             setPadding(dp(14), dp(8), dp(14), dp(8))

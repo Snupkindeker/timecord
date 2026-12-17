@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timecord</string>
+    <string name="timecord_action_name">Timecord</string>
+    <string name="accessibility_service_label">Timecord — تحديد النص</string>
+    <string name="accessibility_service_description">يعرض زر Timecord عند تحديد تاريخ أو وقت في أي تطبيق (بما في ذلك Discord).</string>
+    <string name="accessibility_overlay_button">⏱ Timecord</string>
+    <string name="label_date">التاريخ: %1$s</string>
+    <string name="label_time">الوقت: %1$s</string>
+    <string name="label_timezone">المنطقة الزمنية: %1$s</string>
+    <string name="section_discord_preview">كيف يظهر في Discord</string>
+    <string name="section_discord_hint">اضغط على "نسخ" والصق في الدردشة</string>
+    <string name="button_copy">نسخ</string>
+    <string name="button_copied">✓</string>
+    <string name="toast_copied">تم النسخ: %1$s</string>
+    <string name="dialog_ok">حسنًا</string>
+    <string name="dialog_cancel">إلغاء</string>
+    <string name="dialog_timezone_title">المنطقة الزمنية</string>
+    <string name="zone_system_default">إعداد النظام الافتراضي</string>
+    <string name="accessibility_card_title">تحديد النص في Discord</string>
+    <string name="accessibility_card_text">فعّل إمكانية الوصول لـ Timecord حتى يظهر الزر عند تحديد النص.</string>
+    <string name="accessibility_card_button">فتح إعدادات إمكانية الوصول</string>
+    <string name="process_text_title">Timecord</string>
+    <string name="process_text_error">خطأ: %1$s</string>
+    <string name="process_text_close">إغلاق</string>
+    <string name="process_text_choose_style">اختر النمط:</string>
+    <string name="parser_error_empty">إدخال فارغ</string>
+    <string name="parser_error_unrecognized">تنسيق غير معروف: "%1$s"</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timecord</string>
+    <string name="timecord_action_name">Timecord</string>
+    <string name="accessibility_service_label">Timecord — selección de texto</string>
+    <string name="accessibility_service_description">Muestra el botón de Timecord al seleccionar una fecha u hora en cualquier aplicación (incluido Discord).</string>
+    <string name="accessibility_overlay_button">⏱ Timecord</string>
+    <string name="label_date">Fecha: %1$s</string>
+    <string name="label_time">Hora: %1$s</string>
+    <string name="label_timezone">Zona: %1$s</string>
+    <string name="section_discord_preview">Cómo se verá en Discord</string>
+    <string name="section_discord_hint">Toca «Copiar» y pega en el chat</string>
+    <string name="button_copy">Copiar</string>
+    <string name="button_copied">✓</string>
+    <string name="toast_copied">Copiado: %1$s</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_cancel">Cancelar</string>
+    <string name="dialog_timezone_title">Zona horaria</string>
+    <string name="zone_system_default">Predeterminado del sistema</string>
+    <string name="accessibility_card_title">Selección de texto en Discord</string>
+    <string name="accessibility_card_text">Activa Accesibilidad para Timecord para que el botón aparezca al seleccionar texto.</string>
+    <string name="accessibility_card_button">Abrir ajustes de Accesibilidad</string>
+    <string name="process_text_title">Timecord</string>
+    <string name="process_text_error">Error: %1$s</string>
+    <string name="process_text_close">Cerrar</string>
+    <string name="process_text_choose_style">Elige un estilo:</string>
+    <string name="parser_error_empty">Entrada vacía</string>
+    <string name="parser_error_unrecognized">Formato no reconocido: «%1$s»</string>
+</resources>

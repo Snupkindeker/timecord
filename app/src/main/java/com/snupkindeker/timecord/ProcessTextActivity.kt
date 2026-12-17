@@ -21,6 +21,8 @@ import androidx.compose.ui.window.Dialog
 import com.snupkindeker.timecord.ui.theme.TimecordTheme
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 
 class ProcessTextActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,23 +63,35 @@ private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
     val result = remember(rawText) { TimestampParser.parse(rawText) }
 
     Column(Modifier.padding(20.dp)) {
-        Text("Timecord", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.process_text_title), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
 
         when {
             !result.success -> {
-                Text("Ошибка: ${result.error}", color = MaterialTheme.colorScheme.error)
+                val errorText = when (result.error) {
+                    ParseError.EMPTY -> stringResource(R.string.parser_error_empty)
+                    ParseError.UNRECOGNIZED -> stringResource(
+                        R.string.parser_error_unrecognized,
+                        result.errorArg.orEmpty()
+                    )
+                    null -> ""
+                }
+                Text(
+                    stringResource(R.string.process_text_error, errorText),
+                    color = MaterialTheme.colorScheme.error
+                )
                 Spacer(Modifier.height(16.dp))
-                TextButton(onClick = onDone) { Text("Закрыть") }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.process_text_close)) }
             }
             else -> {
                 val zdt = result.zonedDateTime!!
+                val locale = LocalConfiguration.current.locales[0]
                 Text(
-                    zdt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm zzz")),
+                    zdt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm zzz", locale)),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Выберите стиль:", style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.process_text_choose_style), style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(8.dp))
 
                 TimestampGenerator.styles.forEach { s ->
@@ -88,12 +102,14 @@ private fun ProcessTextContent(rawText: String, onDone: () -> Unit) {
                                 val clipData = android.content.ClipData.newPlainText("timestamp", ts)
                                 clipboard.setClipEntry(ClipEntry(clipData))
                             }
-                            Toast.makeText(context, "Скопировано: $ts", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_copied, ts),
+                                Toast.LENGTH_SHORT
+                            ).show()
                             onDone()
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
                     ) {
                         Text(
                             "$s — $ts",
