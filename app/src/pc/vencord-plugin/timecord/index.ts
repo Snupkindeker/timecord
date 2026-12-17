@@ -9,7 +9,6 @@ let root: ShadowRoot | null = null;
 let checkTimer: number | null = null;
 let lastRaw = "";
 let lastPos = { x: 0, y: 0 };
-let lastLoggedClean = "";
 let overlayHovered = false;
 
 function getEditor(): HTMLElement | null {
@@ -26,6 +25,16 @@ function getEditor(): HTMLElement | null {
     );
 }
 
+function isZeroWidth(ch: string): boolean {
+    return (
+        ch === "\uFEFF" ||
+        ch === "\u200B" ||
+        ch === "\u200C" ||
+        ch === "\u200D" ||
+        ch === "\u2060"
+    );
+}
+
 function buildCleanText(editor: HTMLElement) {
     const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
     let clean = "";
@@ -38,15 +47,7 @@ function buildCleanText(editor: HTMLElement) {
 
         for (let i = 0; i < data.length; i++) {
             const ch = data[i];
-            if (
-                ch === "\uFEFF" ||
-                ch === "\u200B" ||
-                ch === "\u200C" ||
-                ch === "\u200D" ||
-                ch === "\u2060"
-            ) {
-                continue;
-            }
+            if (isZeroWidth(ch)) continue;
 
             clean += ch;
             map.push({ node: textNode, offset: i });
@@ -56,7 +57,98 @@ function buildCleanText(editor: HTMLElement) {
     return { clean, map };
 }
 
-function replaceInEditor(editor: HTMLElement, start: number, end: number, replacement: string): boolean {
+// --- Поиск Slate-редактора через React Fiber ---
+function findSlateEditor(dom: HTMLElement): any | null {
+    const fiberKey = Object.keys(dom).find(k => k.startsWith("__reactFiber"));
+    let fiber = fiberKey ? (dom as any)[fiberKey] : null;
+
+    for (let i = 0; i < 40 && fiber; i++) {
+        const props = fiber.memoizedProps;
+        if (props?.editor?.children) return props.editor;
+        if (fiber.stateNode?.editor?.children) return fiber.stateNode.editor;
+        fiber = fiber.return;
+    }
+
+    return null;
+}
+
+// Преобразуем смещения в строке clean (без zero-width) в точки Slate
+function getSlatePointsForCleanRange(editor: any, start: number, end: number) {
+    let cleanIndex = 0;
+    let startPoint: { path: number[]; offset: number } | null = null;
+    let endPoint: { path: number[]; offset: number } | null = null;
+    let lastPoint: { path: number[]; offset: number } = { path: [0, 0], offset: 0 };
+
+    const visit = (node: any, path: number[]) => {
+        if (startPoint && endPoint) return;
+
+        if (typeof node.text === "string") {
+            const text = node.text;
+            lastPoint = { path, offset: text.length };
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                if (isZeroWidth(ch)) continue;
+
+                if (startPoint === null && cleanIndex === start) {
+                    startPoint = { path, offset: i };
+                }
+                if (endPoint === null && cleanIndex === end) {
+                    endPoint = { path, offset: i };
+                }
+
+                cleanIndex++;
+            }
+            return;
+        }
+
+        if (Array.isArray(node.children)) {
+            for (let i = 0; i < node.children.length; i++) {
+                visit(node.children[i], [...path, i]);
+                if (startPoint && endPoint) return;
+            }
+        }
+    };
+
+    if (Array.isArray(editor.children)) {
+        for (let i = 0; i < editor.children.length; i++) {
+            visit(editor.children[i], [i]);
+            if (startPoint && endPoint) break;
+        }
+    }
+
+    if (!startPoint && cleanIndex === start) startPoint = lastPoint;
+    if (!endPoint && cleanIndex === end) endPoint = lastPoint;
+
+    return { startPoint, endPoint };
+}
+
+function replaceViaSlate(
+    editorDom: HTMLElement,
+    start: number,
+    end: number,
+    replacement: string
+): boolean {
+    const slateEditor = findSlateEditor(editorDom);
+    if (!slateEditor || typeof slateEditor.insertText !== "function") {
+        return false;
+    }
+
+    const { startPoint, endPoint } = getSlatePointsForCleanRange(slateEditor, start, end);
+    if (!startPoint || !endPoint) return false;
+
+    try {
+        slateEditor.selection = { anchor: startPoint, focus: endPoint };
+        slateEditor.insertText(replacement);
+        return true;
+    } catch (e) {
+        console.error("[Timecord] Slate replace failed:", e);
+        return false;
+    }
+}
+
+// Резервный вариант через DOM
+function replaceInDom(editor: HTMLElement, start: number, end: number, replacement: string): boolean {
     try {
         const { map } = buildCleanText(editor);
         if (start < 0 || end > map.length || start >= end) return false;
@@ -79,6 +171,18 @@ function replaceInEditor(editor: HTMLElement, start: number, end: number, replac
     } catch {
         return false;
     }
+}
+
+function replaceText(
+    editor: HTMLElement,
+    start: number,
+    end: number,
+    replacement: string
+): boolean {
+    if (replaceViaSlate(editor, start, end, replacement)) {
+        return true;
+    }
+    return replaceInDom(editor, start, end, replacement);
 }
 
 function removeOverlay() {
@@ -111,11 +215,6 @@ function checkNow() {
 
     const { clean } = buildCleanText(editor);
     const parsed = parseDateTime(clean);
-
-    if (clean !== lastLoggedClean) {
-        lastLoggedClean = clean;
-        console.log("[Timecord] clean:", JSON.stringify(clean), "parsed:", parsed);
-    }
 
     if (!parsed) {
         if (!overlayHovered) removeOverlay();
@@ -224,7 +323,7 @@ function checkNow() {
 
         btn.addEventListener("click", () => {
             const tag = btn.getAttribute("data-tag")!;
-            const replaced = replaceInEditor(editor, parsed.start, parsed.end, tag);
+            const replaced = replaceText(editor, parsed.start, parsed.end, tag);
 
             if (!replaced) {
                 navigator.clipboard.writeText(tag).catch(() => {});
@@ -241,7 +340,7 @@ export default definePlugin({
     authors: [{ name: "Snupkindeker" }],
 
     start() {
-        console.log("[Timecord] plugin started");
+        console.log("[Timecord] plugin started (slate mode)");
 
         document.addEventListener("input", scheduleCheck, true);
         document.addEventListener("keyup", scheduleCheck, true);
