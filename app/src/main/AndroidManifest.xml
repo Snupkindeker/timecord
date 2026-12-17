@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <queries>
         <intent>
@@ -18,6 +17,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Timecord">
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -30,7 +30,8 @@
         <activity
             android:name=".ProcessTextActivity"
             android:exported="true"
-            android:label="Timecord"
+            android:excludeFromRecents="true"
+            android:label="@string/app_name"
             android:theme="@style/Theme.Timecord.Transparent">
             <intent-filter android:label="@string/timecord_action_name">
                 <action android:name="android.intent.action.PROCESS_TEXT" />

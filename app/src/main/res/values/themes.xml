@@ -2,5 +2,11 @@
 <resources>
 
     <style name="Theme.Timecord" parent="android:Theme.Material.Light.NoActionBar" />
-    <style name="Theme.Timecord.Transparent" parent="android:Theme.Translucent.NoTitleBar" />
+    <style name="Theme.Timecord.Transparent" parent="Theme.Timecord">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+    <!-- style name="Theme.Timecord.Transparent" parent="android:Theme.Translucent.NoTitleBar" / -->
 </resources>
