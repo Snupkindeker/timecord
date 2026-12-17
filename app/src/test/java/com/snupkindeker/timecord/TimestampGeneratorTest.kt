@@ -1,10 +1,10 @@
 package com.snupkindeker.timecord
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.Locale
 
 class TimestampGeneratorTest {
 
@@ -18,8 +18,20 @@ class TimestampGeneratorTest {
     }
 
     @Test
-    fun `preview for style R contains relative word`() {
-        val preview = TimestampGenerator.preview(zdt, 'R')
-        assertTrue(preview.contains("назад") || preview.contains("через"))
+    fun `preview for style R in Russian contains relative word`() {
+        val preview = TimestampGenerator.preview(zdt, 'R', Locale.forLanguageTag("ru"))
+        assertTrue(
+            "Ожидалось «назад» или «через», получено: $preview",
+            preview.contains("назад") || preview.contains("через")
+        )
+    }
+
+    @Test
+    fun `preview for style R in English contains relative word`() {
+        val preview = TimestampGenerator.preview(zdt, 'R', Locale.US)
+        assertTrue(
+            "Ожидалось «ago» или «in», получено: $preview",
+            preview.contains("ago") || preview.contains("in ")
+        )
     }
 }
