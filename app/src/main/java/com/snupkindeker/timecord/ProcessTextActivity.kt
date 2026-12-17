@@ -27,6 +27,7 @@ class ProcessTextActivity : ComponentActivity() {
 
         val rawText = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
             ?: intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT_READONLY)?.toString()
+            ?: intent.getStringExtra(Intent.EXTRA_TEXT)
             ?: ""
 
         setContent {
