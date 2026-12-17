@@ -1,5 +1,6 @@
 package com.snupkindeker.timecord
 
+import android.content.ClipData
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -12,10 +13,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,8 @@ private val COMMON_ZONES: List<Pair<String, ZoneId>> = listOf(
 @Composable
 fun MainScreen() {
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboard.current
     val locale = LocalConfiguration.current.locales[0]
 
     var date by remember { mutableStateOf(LocalDate.now()) }
@@ -125,12 +127,22 @@ fun MainScreen() {
         TimestampGenerator.styles.forEach { style ->
             val ts = TimestampGenerator.generate(zdt.toEpochSecond(), style)
             val preview = TimestampGenerator.preview(zdt, style, locale)
+            val copiedMessage = stringResource(R.string.toast_copied, ts)
+
             TimestampStyleCard(
                 preview = preview,
                 timestamp = ts,
                 onCopy = {
-                    clipboard.setText(AnnotatedString(ts))
-                    Toast.makeText(context, "Скопировано: $ts", Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        clipboard.setClipEntry(
+                            ClipEntry(ClipData.newPlainText("timestamp", ts))
+                        )
+                    }
+                    Toast.makeText(
+                        context,
+                        copiedMessage,
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             )
         }
