@@ -1,3 +1,5 @@
+import { findByProps } from "@webpack";
+
 export type LocaleCode =
     | "en"
     | "ru"
@@ -237,13 +239,20 @@ export function normalizeLocale(raw?: string | null): LocaleCode {
 
 export function getDiscordLocale(): LocaleCode {
     try {
-        const stored =
-            window.localStorage.getItem("locale") ||
-            document.documentElement.lang ||
+        const localeStore =
+            findByProps("getLocale", "locale") ??
+            findByProps("getLocale");
+
+        const raw =
+            localeStore?.locale ??
+            localeStore?.getLocale?.() ??
+            window.localStorage.getItem("locale") ??
+            document.documentElement.lang ??
             navigator.language;
-        return normalizeLocale(stored);
+
+        return normalizeLocale(raw);
     } catch {
-        return "en";
+        return normalizeLocale(navigator.language);
     }
 }
 
