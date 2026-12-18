@@ -1,3 +1,5 @@
+import { getDiscordLocale, LocaleCode, t, toIntlLocale } from "./locales";
+
 export interface ParsedDateTime {
     unix: number;
     raw: string;
@@ -12,10 +14,20 @@ const TZ_ALIASES: Record<string, number> = {
     "GMT": 0,
     "EST": -5,
     "PST": -8,
+    "CET": 1,
+    "CEST": 2,
+    "BST": 0,
+    "JST": 9,
+    "KST": 9,
+    "IST": 5.5,
+    "AEST": 10,
+    "BRT": -3,
 };
 
-const DATE_TIME_RE = /(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(МСК|MSK|UTC|GMT|EST|PST))?(?!\d)/giu;
-const TIME_ONLY_RE = /(?<![\d:.])(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(МСК|MSK|UTC|GMT|EST|PST))?(?![\d:])/giu;
+const DATE_TIME_RE =
+    /(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{2,4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(МСК|MSK|UTC|GMT|EST|PST|CET|CEST|BST|JST|KST|IST|AEST|BRT))?(?!\d)/giu;
+const TIME_ONLY_RE =
+    /(?<![\d:.])(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(МСК|MSK|UTC|GMT|EST|PST|CET|CEST|BST|JST|KST|IST|AEST|BRT))?(?![\d:])/giu;
 
 function localOffsetHours(): number {
     return -new Date().getTimezoneOffset() / 60;
@@ -68,14 +80,15 @@ export function parseDateTime(text: string): ParsedDateTime | null {
 
         const offset = offsetFromAlias(tz);
         const nowZone = new Date(Date.now() + offset * 3600_000);
-        const unix = Date.UTC(
-            nowZone.getUTCFullYear(),
-            nowZone.getUTCMonth(),
-            nowZone.getUTCDate(),
-            hour - offset,
-            minute,
-            second
-        ) / 1000;
+        const unix =
+            Date.UTC(
+                nowZone.getUTCFullYear(),
+                nowZone.getUTCMonth(),
+                nowZone.getUTCDate(),
+                hour - offset,
+                minute,
+                second
+            ) / 1000;
 
         matches.push({
             unix,
@@ -88,24 +101,37 @@ export function parseDateTime(text: string): ParsedDateTime | null {
     return matches.length > 0 ? matches[matches.length - 1] : null;
 }
 
-export const STYLES: { key: string; label: string }[] = [
-    { key: "t", label: "Время" },
-    { key: "T", label: "Время с секундами" },
-    { key: "d", label: "Дата" },
-    { key: "D", label: "Дата полностью" },
-    { key: "f", label: "Дата + время" },
-    { key: "F", label: "Полная дата + время" },
-    { key: "R", label: "Относительно" },
-];
+export interface StyleInfo {
+    key: string;
+    label: string;
+}
+
+export function getStyles(locale: LocaleCode = getDiscordLocale()): StyleInfo[] {
+    return [
+        { key: "t", label: t(locale, "style_t") },
+        { key: "T", label: t(locale, "style_T") },
+        { key: "d", label: t(locale, "style_d") },
+        { key: "D", label: t(locale, "style_D") },
+        { key: "f", label: t(locale, "style_f") },
+        { key: "F", label: t(locale, "style_F") },
+        { key: "R", label: t(locale, "style_R") },
+    ];
+}
 
 export function makeTimestamp(unix: number, style: string): string {
     return `<t:${Math.floor(unix)}:${style}>`;
 }
 
-export function previewTimestamp(unix: number, style: string): string {
+export function previewTimestamp(
+    unix: number,
+    style: string,
+    locale: LocaleCode = getDiscordLocale()
+): string {
+    const intlLocale = toIntlLocale(locale);
     const date = new Date(unix * 1000);
+
     const fmt = (opts: Intl.DateTimeFormatOptions) =>
-        new Intl.DateTimeFormat("ru-RU", opts).format(date);
+        new Intl.DateTimeFormat(intlLocale, opts).format(date);
 
     switch (style) {
         case "t":
@@ -117,30 +143,51 @@ export function previewTimestamp(unix: number, style: string): string {
         case "D":
             return fmt({ day: "numeric", month: "long", year: "numeric" });
         case "f":
-            return fmt({ day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+            return fmt({
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
         case "F":
-            return fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+            return fmt({
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
         case "R": {
-            const diffSec = Math.round((date.getTime() - Date.now()) / 1000);
+            const diffSec = Math.round(unix - Date.now() / 1000);
             const abs = Math.abs(diffSec);
-            const past = diffSec < 0;
-            let val: number;
-            let word: string;
+
+            if (abs < 1) {
+                return t(locale, "now");
+            }
+
+            const rtf = new Intl.RelativeTimeFormat(intlLocale, {
+                numeric: "always",
+                style: "long",
+            });
 
             if (abs < 60) {
-                val = abs;
-                word = abs === 1 ? "секунду" : abs < 5 ? "секунды" : "секунд";
-            } else if (abs < 3600) {
-                val = Math.floor(abs / 60);
-                word = val === 1 ? "минуту" : val < 5 ? "минуты" : "минут";
-            } else if (abs < 86400) {
-                val = Math.floor(abs / 3600);
-                word = val === 1 ? "час" : val < 5 ? "часа" : "часов";
-            } else {
-                val = Math.floor(abs / 86400);
-                word = val === 1 ? "день" : val < 5 ? "дня" : "дней";
+                return rtf.format(Math.trunc(diffSec), "second");
             }
-            return past ? `${val} ${word} назад` : `через ${val} ${word}`;
+            if (abs < 3600) {
+                return rtf.format(Math.trunc(diffSec / 60), "minute");
+            }
+            if (abs < 86_400) {
+                return rtf.format(Math.trunc(diffSec / 3600), "hour");
+            }
+            if (abs < 86_400 * 30) {
+                return rtf.format(Math.trunc(diffSec / 86_400), "day");
+            }
+            if (abs < 86_400 * 365) {
+                return rtf.format(Math.trunc(diffSec / (86_400 * 30)), "month");
+            }
+            return rtf.format(Math.trunc(diffSec / (86_400 * 365)), "year");
         }
         default:
             return String(unix);
