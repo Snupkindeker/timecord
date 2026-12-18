@@ -1,5 +1,6 @@
 import definePlugin from "@utils/types";
-import { parseDateTime, makeTimestamp, previewTimestamp, STYLES } from "./parser";
+import { getStyles, makeTimestamp, parseDateTime, previewTimestamp } from "./parser";
+import { getDiscordLocale, t } from "./locales";
 
 const HOST_ID = "timecord-overlay-host";
 
@@ -57,7 +58,6 @@ function buildCleanText(editor: HTMLElement) {
     return { clean, map };
 }
 
-// --- Поиск Slate-редактора через React Fiber ---
 function findSlateEditor(dom: HTMLElement): any | null {
     const fiberKey = Object.keys(dom).find(k => k.startsWith("__reactFiber"));
     let fiber = fiberKey ? (dom as any)[fiberKey] : null;
@@ -72,7 +72,6 @@ function findSlateEditor(dom: HTMLElement): any | null {
     return null;
 }
 
-// Преобразуем смещения в строке clean (без zero-width) в точки Slate
 function getSlatePointsForCleanRange(editor: any, start: number, end: number) {
     let cleanIndex = 0;
     let startPoint: { path: number[]; offset: number } | null = null;
@@ -147,8 +146,12 @@ function replaceViaSlate(
     }
 }
 
-// Резервный вариант через DOM
-function replaceInDom(editor: HTMLElement, start: number, end: number, replacement: string): boolean {
+function replaceInDom(
+    editor: HTMLElement,
+    start: number,
+    end: number,
+    replacement: string
+): boolean {
     try {
         const { map } = buildCleanText(editor);
         if (start < 0 || end > map.length || start >= end) return false;
@@ -202,11 +205,10 @@ function scheduleCheck() {
 function checkNow() {
     const editor = getEditor();
     const active = document.activeElement as HTMLElement | null;
-    const focused = !!editor && !!active && (
-        active === editor ||
-        editor.contains(active) ||
-        active.contains(editor)
-    );
+    const focused =
+        !!editor &&
+        !!active &&
+        (active === editor || editor.contains(active) || active.contains(editor));
 
     if (!editor || !focused) {
         if (!overlayHovered) removeOverlay();
@@ -220,6 +222,9 @@ function checkNow() {
         if (!overlayHovered) removeOverlay();
         return;
     }
+
+    const locale = getDiscordLocale();
+    const styles = getStyles(locale);
 
     const rect = editor.getBoundingClientRect();
     const x = Math.max(8, Math.min(rect.left, window.innerWidth - 420));
@@ -249,17 +254,20 @@ function checkNow() {
 
     if (!root) return;
 
-    const styleButtons = STYLES.map(s => {
-        const tag = makeTimestamp(parsed.unix, s.key);
-        const preview = previewTimestamp(parsed.unix, s.key);
+    const styleButtons = styles
+        .map(s => {
+            const tag = makeTimestamp(parsed.unix, s.key);
+            const preview = previewTimestamp(parsed.unix, s.key, locale);
 
-        return `
-            <button data-style="${s.key}" data-tag="${tag}">
+            return `
+            <button data-style="${s.key}" data-tag="${tag}" title="${s.label}">
+                <span class="label">${s.label}</span>
                 <span class="preview">${preview}</span>
                 <span class="tag">&lt;t:${Math.floor(parsed.unix)}:${s.key}&gt;</span>
             </button>
         `;
-    }).join("");
+        })
+        .join("");
 
     root.innerHTML = `
         <style>
@@ -297,6 +305,13 @@ function checkNow() {
                 background: #383a40;
             }
 
+            .label {
+                font-size: 10px;
+                color: #949ba4;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+            }
+
             .preview {
                 font-size: 12px;
                 font-weight: 600;
@@ -312,7 +327,9 @@ function checkNow() {
     `;
 
     const panel = root.querySelector(".panel") as HTMLElement | null;
-    panel?.addEventListener("mouseenter", () => { overlayHovered = true; });
+    panel?.addEventListener("mouseenter", () => {
+        overlayHovered = true;
+    });
     panel?.addEventListener("mouseleave", () => {
         overlayHovered = false;
         scheduleCheck();
@@ -327,6 +344,9 @@ function checkNow() {
 
             if (!replaced) {
                 navigator.clipboard.writeText(tag).catch(() => {});
+                console.log("[Timecord]", t(locale, "copied", { ts: tag }));
+            } else {
+                console.log("[Timecord]", t(locale, "inserted", { ts: tag }));
             }
 
             removeOverlay();
@@ -336,11 +356,10 @@ function checkNow() {
 
 export default definePlugin({
     name: "Timecord",
-    description: "Распознаёт дату/время в поле ввода Discord и предлагает timestamp",
-    authors: [{ name: "Snupkindeker" }],
+    description: "Detects date/time in Discord input and suggests timestamp",
 
     start() {
-        console.log("[Timecord] plugin started (slate mode)");
+        console.log("[Timecord] plugin started");
 
         document.addEventListener("input", scheduleCheck, true);
         document.addEventListener("keyup", scheduleCheck, true);
@@ -351,7 +370,7 @@ export default definePlugin({
         observer.observe(document.documentElement, {
             childList: true,
             subtree: true,
-            characterData: true
+            characterData: true,
         });
     },
 
